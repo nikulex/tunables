@@ -188,15 +188,12 @@ export class Tunables<S extends Shape> {
     return leaf
   }
 
-  /** Changes happen one at a time. */
   #serial<R>(job: () => Promise<R>): Promise<R> {
     const done = this.#queue.then(job)
-    this.#queue = done.catch(() => {}) // the failure goes to whoever asked, the next one still runs
+    this.#queue = done.catch(() => {})
     return done
   }
 
-  /** Applied to what is saved now, so that what others changed stays, and a key this schema does not have too.
-   * Published once it is saved. */
   #change(leaf: Leaf, value: unknown, rev?: string): Promise<void> {
     return this.#serial(async () => {
       let next!: Map<string, unknown>
@@ -217,7 +214,6 @@ export class Tunables<S extends Shape> {
         if (this.#store.update) await this.#store.update(apply)
         else await this.#store.save(apply(await this.#store.load()))
       } catch (e) {
-        // what another instance saved, which this one may not know of yet: the next read has it
         if (e instanceof Changed && newer) this.#publish(newer)
         throw e
       }
@@ -225,7 +221,6 @@ export class Tunables<S extends Shape> {
     })
   }
 
-  /** The saved values over the defaults; one that is not allowed falls back to its default. */
   #accept(data: Data | undefined): Map<string, unknown> {
     return new Map(this.#leaves.map(({ key, path, field }) => {
       const saved = read(data, path)

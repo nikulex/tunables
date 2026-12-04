@@ -7,7 +7,6 @@ const put = (handle, key, body) => handle(new Request(`http://app/values/${key}`
   method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
 }))
 
-// a store of several instances: a change is applied to what is saved, one at a time
 function shared() {
   const inner = memoryStore()
   let queue = Promise.resolve()
@@ -22,7 +21,6 @@ for (const [name, instances] of [['one instance', 1], ['two instances', 2]]) {
     const over = apps[0].info('limit').rev
     const answers = await Promise.all(Array.from({ length: 8 }, (_, i) => put(handles[i % instances], 'limit', { value: i + 1, rev: over })))
     assert.deepEqual(answers.map(r => r.status).sort(), [200, 409, 409, 409, 409, 409, 409, 409])
-    // an instance that refused knows what was saved
     for (const h of handles) assert.equal((await put(h, 'limit', { value: 50, rev: 'stale' })).status, 409)
     const now = apps[0].info('limit')
     assert.notEqual(now.rev, over)

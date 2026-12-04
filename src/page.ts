@@ -13,7 +13,6 @@ export const PAGE_HEADERS = {
 
 let page: Promise<string> | undefined
 
-// a path and not a URL object: that of a bundled server (next dev) is not the one node:fs knows
 const file = () => join(dirname(fileURLToPath(import.meta.url)), '..', 'page', 'index.html')
 
 const load = () => (page ??= readFile(file(), 'utf8').catch(e => {

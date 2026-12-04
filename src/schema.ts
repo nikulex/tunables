@@ -1,6 +1,4 @@
-/** The most items a list or a set may hold. */
 const MAX_ITEMS = 1000
-/** How many levels of groups a schema may have (the page draws 3 levels of headings). */
 const MAX_DEPTH = 3
 
 export type Kind = 'bool' | 'int' | 'float' | 'string' | 'enum' | 'list' | 'set'
@@ -149,11 +147,9 @@ export const t = {
       },
     })
   },
-  /** Items in the order given, repeats kept. */
   list<T>(item: Field<T>, o: CollectionOptions<NoInfer<T>> = {}): Field<readonly T[]> {
     return collection('list', item, o)
   },
-  /** Items without repeats, kept sorted. */
   set<T>(item: Field<T>, o: CollectionOptions<NoInfer<T>> = {}): Field<readonly T[]> {
     return collection('set', item, o)
   },
@@ -176,7 +172,6 @@ export interface Heading {
   collapsed?: boolean
 }
 
-/** "max_items" and "maxItems" -> "Max items". */
 function humanize(s: string): string {
   const words = s.replace(/([a-z0-9])([A-Z])/g, (_, a: string, b: string) => `${a} ${b.toLowerCase()}`).replace(/[_-]/g, ' ').trim()
   return words.charAt(0).toUpperCase() + words.slice(1)

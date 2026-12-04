@@ -25,7 +25,6 @@ const failure = (status: number, error: string) => json(status, { error })
 
 const digest = (s: string) => createHash('sha256').update(s).digest()
 
-/** Why a request is refused, or nothing. A write must not come from a page of another host. */
 function guard(request: Request, token: string, write: boolean): Response | undefined {
   if (token) {
     const given = /^Bearer (.*)$/.exec(request.headers.get('authorization') ?? '')?.[1]
@@ -34,12 +33,11 @@ function guard(request: Request, token: string, write: boolean): Response | unde
   const origin = request.headers.get('origin')
   if (write && origin) {
     const host = request.headers.get('host') ?? new URL(request.url).host
-    if (!URL.canParse(origin) || new URL(origin).host !== host) return failure(403, 'cross-origin write') // canParse: Node 20
+    if (!URL.canParse(origin) || new URL(origin).host !== host) return failure(403, 'cross-origin write')
   }
   return undefined
 }
 
-/** The body as text; undefined when it is longer than allowed, which is not read to the end. */
 async function text(request: Request): Promise<string | undefined> {
   const chunks: Uint8Array[] = []
   let length = 0
@@ -93,7 +91,6 @@ export function handler<S extends Shape>(tunables: Tunables<S>, { basePath = '',
     const reading = request.method === 'GET' || request.method === 'HEAD'
 
     if (page && reading && (path === '' || path === '/')) {
-      // the page asks with relative addresses: its own has to end with a slash
       if (!url.pathname.endsWith('/')) return new Response(null, { status: 308, headers: { Location: `${url.pathname}/${url.search}` } })
       return new Response(await renderPage(tunables), { headers: PAGE_HEADERS })
     }
@@ -143,8 +140,6 @@ export function nodeHandler(handle: (request: Request) => Promise<Response>): No
       init.body = incoming as unknown as ReadableStream
       init.duplex = 'half'
     }
-    // the host of the request is only used from its header: the address here just has to parse
-    // Express cuts the path it is mounted at off url, the whole one is in originalUrl
     const path = (incoming as IncomingMessage & { originalUrl?: string }).originalUrl ?? incoming.url ?? '/'
     const response = await handle(new Request(`http://localhost${path}`, init))
     outgoing.writeHead(response.status, Object.fromEntries(response.headers))

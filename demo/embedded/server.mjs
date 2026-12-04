@@ -1,4 +1,3 @@
-// One app with the settings page in it, kept in a JSON file: every type there is.
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -31,7 +30,6 @@ const settings = await createTunables({
   },
 })
 
-// the app just reads the object; here it is printed after every change
 settings.onChange(values => console.log(values))
 
 const port = Number(process.env.PORT || 6870)

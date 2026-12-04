@@ -1,4 +1,3 @@
-// A store of your own: the settings in a row of SQLite (node:sqlite). A store is load() and save().
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

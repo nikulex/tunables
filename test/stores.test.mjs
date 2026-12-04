@@ -1,5 +1,3 @@
-// Run against real servers; TUNABLES_PG_DSN and TUNABLES_REDIS (a URL), else skipped. With TUNABLES_PG_STOP and
-// TUNABLES_PG_START (or TUNABLES_REDIS_STOP/_START), shell commands, an outage of the server is tried too.
 import assert from 'node:assert/strict'
 import { execSync } from 'node:child_process'
 import test from 'node:test'
@@ -113,7 +111,6 @@ scenarios('redis', 'TUNABLES_REDIS', async url => {
       const ready = client.connect()
       connected.push(ready)
       const store = redisStore(client, name, { warn: quiet })
-      // the client of a real app is connected before the settings are made
       return Object.fromEntries(Object.entries(store).map(([k, f]) => [k, async (...a) => { await ready; return f(...a) }]))
     },
     async close() {

@@ -1,6 +1,6 @@
 import { settings } from '../lib/settings.js'
 
-export const dynamic = 'force-dynamic' // read at every request
+export const dynamic = 'force-dynamic'
 
 export default function Page() {
   const { greeting, dark } = settings.get()

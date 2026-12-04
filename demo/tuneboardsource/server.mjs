@@ -1,4 +1,3 @@
-// An app that does not host the settings page: it serves only their API, the page is in tuneboard.
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

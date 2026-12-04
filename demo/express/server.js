@@ -1,4 +1,3 @@
-// Mounted in Express, beside the routes of the app.
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import express from 'express'
@@ -13,7 +12,6 @@ const settings = await createTunables({
 })
 
 const app = express()
-// before any body parser: the handler reads the body itself. basePath is where it is mounted.
 app.use('/tunables', settings.nodeHandler({ basePath: '/tunables' }))
 app.get('/', (request, response) => response.send(settings.get().greeting))
 

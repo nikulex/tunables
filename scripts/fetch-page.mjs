@@ -1,6 +1,3 @@
-// Takes the settings page of a release of tuneboard into page/ and writes down which it is:
-//   npm run fetch-page v0.1.1
-//   npm run fetch-page ../tuneboard/embed/index.html     # a file, to try a change out: the tests fail until a tag is taken
 import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 

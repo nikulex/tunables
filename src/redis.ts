@@ -16,10 +16,8 @@ export interface RedisSubscriber {
   disconnect?(): Promise<unknown>
 }
 
-/** How long writes of others are waited out before giving up. */
 const TIMEOUT = 5000
 
-// writes the value if it is still the one expected (empty: there is none), and tells the others
 const PUT = `
 local now = redis.call('GET', KEYS[1])
 if (now or '') ~= ARGV[1] then return 0 end
@@ -30,7 +28,7 @@ return 1`
 /** The settings under a key of Redis or Valkey; instances follow each other at once (pub/sub). The layout and the
  * channel are those of store/redis of gotunables. The server has to keep its data (appendonly yes, noeviction). */
 export function redisStore(client: RedisClient, key: string, { warn = (m: string, e?: unknown) => console.warn(`tunables: ${m}`, e) } = {}): Store {
-  let seen: string | undefined // the value as last written or noticed here
+  let seen: string | undefined
 
   const get = async () => {
     const value = await client.get(key)
@@ -43,7 +41,6 @@ export function redisStore(client: RedisClient, key: string, { warn = (m: string
   }
   const parse = (text: string) => (text ? (JSON.parse(text) as Data) : undefined)
 
-  /** Again, after a short random wait, for as long as others keep writing first. */
   async function write(make: (now: string) => string) {
     const end = Date.now() + TIMEOUT
     for (let attempt = 1; ; attempt++) {
@@ -61,7 +58,6 @@ export function redisStore(client: RedisClient, key: string, { warn = (m: string
     save: data => write(() => JSON.stringify(data)),
     update: change => write(now => JSON.stringify(change(parse(now)))),
     async watch(onChange) {
-      // the subscriber keeps its queue whatever the client does: it has to subscribe again after a lost connection
       const subscriber = client.duplicate({ disableOfflineQueue: false })
       let stopped = false
       let timer: NodeJS.Timeout | undefined
@@ -71,10 +67,9 @@ export function redisStore(client: RedisClient, key: string, { warn = (m: string
         if (subscriber.destroy) subscriber.destroy()
         else await subscriber.disconnect?.()
       }
-      // tried again until it is read: the client may be back later than the subscriber
       const look = (attempt = 0) => {
         get().then(value => {
-          if (stopped || value === seen) return // our own write
+          if (stopped || value === seen) return
           seen = value
           onChange()
         }, e => {
@@ -85,7 +80,6 @@ export function redisStore(client: RedisClient, key: string, { warn = (m: string
         })
       }
       let listening = false
-      // the client connects and subscribes again by itself; what happened meanwhile is looked for
       subscriber.on('error', e => warn('redis: the subscription has trouble', e))
       subscriber.on('ready', () => {
         if (listening) look()

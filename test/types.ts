@@ -1,4 +1,3 @@
-// Compiled only: what the values are typed as.
 import { createTunables, t } from '../src/index.js'
 
 const s = await createTunables({

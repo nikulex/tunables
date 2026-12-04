@@ -1,4 +1,3 @@
-// Served by Bun: the handler takes web requests as they are.
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createTunables, fileStore, t } from '@nikulex/tunables'

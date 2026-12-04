@@ -1,4 +1,3 @@
-// One instance of an app that keeps its settings in Postgres. Every instance is started by hand: see README.md.
 import { createServer } from 'node:http'
 import pg from 'pg'
 import { createTunables, t } from '@nikulex/tunables'
@@ -6,7 +5,7 @@ import { pgStore } from '@nikulex/tunables/pg'
 
 if (!process.env.DATABASE_URL) throw new Error('set DATABASE_URL')
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3, connectionTimeoutMillis: 5000 })
-pool.on('error', e => console.warn('postgres:', e.message)) // without a listener a lost connection ends the process
+pool.on('error', e => console.warn('postgres:', e.message))
 
 const port = Number(process.env.PORT || 6881)
 const settings = await createTunables({

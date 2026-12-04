@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS tunables.settings (
 	updated_at timestamptz NOT NULL DEFAULT now()
 );`
 
-const CHANNEL = 'tunables' // the payload is "<name>|<id of the store that wrote>"
+const CHANNEL = 'tunables'
 
 /** The settings in a row of Postgres; instances follow each other at once (LISTEN/NOTIFY). The table, the lock and
  * the notifications are those of store/pg of gotunables. The listener keeps one connection of the pool. */
@@ -30,10 +30,8 @@ export function pgStore(pool: PgPool, name: string, { warn = (m: string, e?: unk
   const id = randomUUID()
   let ready: Promise<void> | undefined
 
-  /** Runs on a connection of its own; one that failed is not given back to the pool. */
   async function using<R>(job: (client: PgClient) => Promise<R>): Promise<R> {
     const client = await pool.connect()
-    // an error of the connection also fails the query; without a listener it would end the process
     const ignore = () => {}
     client.on('error', ignore)
     let broken = false
@@ -75,7 +73,6 @@ export function pgStore(pool: PgPool, name: string, { warn = (m: string, e?: unk
     return rows[0]?.value
   }
 
-  // one statement, so the notification is part of the same transaction as the write
   const write = (client: PgClient, data: Data) => client.query(
     `WITH up AS (
        INSERT INTO tunables.settings (name, value) VALUES ($1, $2::jsonb)
@@ -95,7 +92,6 @@ export function pgStore(pool: PgPool, name: string, { warn = (m: string, e?: unk
     },
     async update(change) {
       await ensure()
-      // a lock on the name and not on the row: there is no row before the first change
       await using(c => transaction(c, `tunables:${name}`, async () => void (await write(c, change(await read(c))))))
     },
     async watch(onChange) {
@@ -110,7 +106,7 @@ export function pgStore(pool: PgPool, name: string, { warn = (m: string, e?: unk
         const release = () => {
           if (released) return
           released = true
-          client.release(true) // not back into the pool: it listens
+          client.release(true)
         }
         const lost = (e?: unknown) => {
           if (released || stopped) return
@@ -137,7 +133,7 @@ export function pgStore(pool: PgPool, name: string, { warn = (m: string, e?: unk
         timer = setTimeout(() => {
           listen().then(() => {
             attempt = 0
-            onChange() // something may have been missed
+            onChange()
           }, e => {
             if (stopped) return
             warn('pg: cannot listen yet', e)
