@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "description": "Runtime settings with a built-in page, for TypeScript and JavaScript; a source of tuneboard",
   "type": "module",
+  "license": "MIT AND BUSL-1.1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nikulex/tunables.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -27,6 +35,7 @@
   "scripts": {
     "build": "tsc",
     "prepare": "tsc",
+    "prepublishOnly": "npm test",
     "test": "tsc && tsc -p test && node --test test/*.test.mjs",
     "demo": "tsc && node demo/embedded/server.mjs",
     "fetch-page": "node scripts/fetch-page.mjs"

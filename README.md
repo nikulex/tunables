@@ -120,3 +120,8 @@ npm test            # the stores: TUNABLES_PG_DSN=postgres://… TUNABLES_REDIS=
 | [express](demo/express/README.md) | mounted in Express |
 | [bun](demo/bun/README.md) | served by Bun |
 | [nextjs](demo/nextjs/README.md) | in the server of a Next.js app |
+
+## License
+
+[MIT](LICENSE). The settings page in `page/` is that of tuneboard and has its [own license](page/LICENSE): free to use
+in your apps, not to be sold as a competing service.
