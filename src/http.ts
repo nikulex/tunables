@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { InvalidValue, type Shape } from './schema.js'
 import { renderPage, PAGE_HEADERS } from './page.js'
-import { UnknownKey, type Tunables } from './tunables.js'
+import { UnknownKey, Changed, type Tunables } from './tunables.js'
 
 export interface HandlerOptions {
   /** Where the handler is mounted ("/tunables"; default: at the root). */
@@ -64,17 +64,20 @@ export function handler<S extends Shape>(tunables: Tunables<S>, { basePath = '',
         }
         const body = await text(request)
         let value: unknown
+        let rev: string | undefined
         try {
           const parsed: unknown = JSON.parse(body ?? '')
           if (typeof parsed !== 'object' || parsed === null || !('value' in parsed)) throw new SyntaxError('no value')
           value = parsed.value
+          if ('rev' in parsed && typeof parsed.rev === 'string') rev = parsed.rev
         } catch (e) {
           if (!(e instanceof SyntaxError)) throw e
           return failure(400, 'body must be {"value": ...}')
         }
-        await tunables.set(key, value)
+        await tunables.set(key, value, { rev })
       }
     } catch (e) {
+      if (e instanceof Changed) return failure(409, e.message)
       if (e instanceof UnknownKey) return failure(404, e.message)
       if (e instanceof InvalidValue) return failure(400, e.message)
       tunables.warn(`change of ${key} failed`, e)

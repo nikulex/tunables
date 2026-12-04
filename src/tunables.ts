@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { InvalidValue, walk, type Leaf, type Shape, type Values } from './schema.js'
 import { memoryStore, type Data, type Store } from './store.js'
 import { handler, nodeHandler, type HandlerOptions, type NodeHandler } from './http.js'
@@ -17,6 +17,8 @@ export interface Options<S extends Shape> {
 }
 
 export class UnknownKey extends Error {}
+/** A change was made over a revision of the setting that is not the current one. */
+export class Changed extends Error {}
 
 export interface FieldInfo {
   key: string
@@ -29,12 +31,16 @@ export interface FieldInfo {
   default: unknown
   value: unknown
   modified: boolean
+  /** Of the value: a change may name it, to be refused when the setting is another by then. */
+  rev: string
   enum?: readonly string[]
   min?: number
   max?: number
   minlen?: number
   maxlen?: number
 }
+
+const revOf = (value: unknown) => createHash('sha256').update(JSON.stringify(value) ?? '').digest('hex').slice(0, 16)
 
 const isObject = (v: unknown): v is Data => typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -93,10 +99,11 @@ export class Tunables<S extends Shape> {
     return this.#values
   }
 
-  /** Changes a setting by its key ("checkout.color") and saves it; throws UnknownKey or InvalidValue. */
-  async set(key: string, value: unknown): Promise<void> {
+  /** Changes a setting by its key ("checkout.color") and saves it; throws UnknownKey or InvalidValue. With rev (see
+   * info) the change is made only over that revision, else Changed is thrown. */
+  async set(key: string, value: unknown, { rev }: { rev?: string } = {}): Promise<void> {
     const leaf = this.#leaf(key)
-    await this.#change(leaf, leaf.field.parse(value))
+    await this.#change(leaf, leaf.field.parse(value), rev)
   }
 
   /** Puts a setting back to its default. */
@@ -166,7 +173,7 @@ export class Tunables<S extends Shape> {
     return {
       key, name, type: field.kind, item: field.item?.kind, ui: field.ui, precision: of.precision, desc: field.desc,
       default: field.default, value, modified: !same(value, field.default), enum: of.values, min: of.min, max: of.max,
-      minlen: field.minLength, maxlen: field.maxLength,
+      minlen: field.minLength, maxlen: field.maxLength, rev: revOf(value),
     }
   }
 
@@ -190,18 +197,30 @@ export class Tunables<S extends Shape> {
 
   /** Applied to what is saved now, so that what others changed stays, and a key this schema does not have too.
    * Published once it is saved. */
-  #change(leaf: Leaf, value: unknown): Promise<void> {
+  #change(leaf: Leaf, value: unknown, rev?: string): Promise<void> {
     return this.#serial(async () => {
       let next!: Map<string, unknown>
+      let newer: Map<string, unknown> | undefined
       const apply = (saved: Data | undefined) => {
         const data = saved ?? {}
         next = this.#accept(data)
+        newer = undefined
+        if (rev && revOf(next.get(leaf.key)) !== rev) {
+          newer = next
+          throw new Changed('it was changed in the meantime')
+        }
         next.set(leaf.key, value)
         for (const l of this.#leaves) write(data, l.path, next.get(l.key))
         return data
       }
-      if (this.#store.update) await this.#store.update(apply)
-      else await this.#store.save(apply(await this.#store.load()))
+      try {
+        if (this.#store.update) await this.#store.update(apply)
+        else await this.#store.save(apply(await this.#store.load()))
+      } catch (e) {
+        // what another instance saved, which this one may not know of yet: the next read has it
+        if (e instanceof Changed && newer) this.#publish(newer)
+        throw e
+      }
       this.#publish(next)
     })
   }

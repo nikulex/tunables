@@ -95,7 +95,9 @@ test('the API of the protocol over node:http', async t => {
   const tag = first.headers.get('etag')
   const body = await first.json()
   assert.deepEqual(body.groups, [{ key: 'checkout', name: 'Checkout' }])
-  assert.deepEqual(body.fields.find(f => f.key === 'max_items'), { key: 'max_items', name: 'Max items', type: 'int', ui: 'counter', default: 10, value: 10, modified: false, min: 1, max: 100 })
+  const { rev, ...field } = body.fields.find(f => f.key === 'max_items')
+  assert.match(rev, /^[0-9a-f]{16}$/)
+  assert.deepEqual(field, { key: 'max_items', name: 'Max items', type: 'int', ui: 'counter', default: 10, value: 10, modified: false, min: 1, max: 100 })
   assert.equal((await fetch(`${url}/tunables/schema`, { headers: { ...auth, 'If-None-Match': tag } })).status, 304)
 
   const changed = await put(`${url}/tunables/values/max_items`, 42, auth)
