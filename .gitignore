@@ -111,3 +111,13 @@ dist
 
 # TernJS port file
 .tern-port
+
+# macOS
+.DS_Store
+
+# Next.js
+.next/
+
+# the demos take what is newest
+demo/*/package-lock.json
+demo/*/bun.lock

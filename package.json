@@ -1,0 +1,30 @@
+{
+  "name": "@nikulex/tunables",
+  "version": "0.1.0",
+  "description": "Runtime settings with a built-in page, for TypeScript and JavaScript; a source of tuneboard",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "page"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepare": "tsc",
+    "test": "tsc && tsc -p test && node --test test/*.test.mjs",
+    "demo": "tsc && node demo/embedded/server.mjs",
+    "fetch-page": "node scripts/fetch-page.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

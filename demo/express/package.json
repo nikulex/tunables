@@ -1,0 +1,12 @@
+{
+  "name": "tunables-demo-express",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@nikulex/tunables": "file:../..",
+    "express": "^5.1.0"
+  }
+}
