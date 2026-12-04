@@ -1,0 +1,9 @@
+{
+  "name": "tunables-demo-redis",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@nikulex/tunables": "file:../..",
+    "redis": "^5.8.0"
+  }
+}

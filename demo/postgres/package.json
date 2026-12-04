@@ -1,0 +1,9 @@
+{
+  "name": "tunables-demo-postgres",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@nikulex/tunables": "file:../..",
+    "pg": "^8.16.0"
+  }
+}

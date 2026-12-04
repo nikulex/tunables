@@ -72,6 +72,7 @@ export class Tunables<S extends Shape> {
   #values!: Values<S>
   #version = 0
   #queue: Promise<unknown> = Promise.resolve()
+  #stop?: () => Promise<void>
 
   /** Use createTunables: the settings have to be loaded first. */
   constructor(options: Options<S>) {
@@ -107,6 +108,27 @@ export class Tunables<S extends Shape> {
   /** Reads the store again, e.g. after the saved settings were changed by something else. */
   reload(): Promise<void> {
     return this.#serial(async () => this.#publish(this.#accept(await this.#store.load())))
+  }
+
+  /** Follows the changes of the other instances, if the store tells of them, and reads what is saved. The watching
+   * starts first, so that a change that lands in between is not missed. */
+  async start(): Promise<void> {
+    this.#stop = await this.#store.watch?.(() => {
+      this.reload().catch(e => this.warn('cannot read the settings after a change, keeping the current ones', e))
+    })
+    try {
+      await this.reload()
+    } catch (e) {
+      await this.close()
+      throw e
+    }
+  }
+
+  /** Stops following the other instances. get keeps working. */
+  async close(): Promise<void> {
+    const stop = this.#stop
+    this.#stop = undefined
+    await stop?.()
   }
 
   /** Calls listener after every change; the result stops it. */
@@ -166,14 +188,20 @@ export class Tunables<S extends Shape> {
     return done
   }
 
-  /** Applied to what is saved now, so that a key this schema does not have stays. Published once it is saved. */
+  /** Applied to what is saved now, so that what others changed stays, and a key this schema does not have too.
+   * Published once it is saved. */
   #change(leaf: Leaf, value: unknown): Promise<void> {
     return this.#serial(async () => {
-      const data = (await this.#store.load()) ?? {}
-      const next = this.#accept(data)
-      next.set(leaf.key, value)
-      for (const l of this.#leaves) write(data, l.path, next.get(l.key))
-      await this.#store.save(data)
+      let next!: Map<string, unknown>
+      const apply = (saved: Data | undefined) => {
+        const data = saved ?? {}
+        next = this.#accept(data)
+        next.set(leaf.key, value)
+        for (const l of this.#leaves) write(data, l.path, next.get(l.key))
+        return data
+      }
+      if (this.#store.update) await this.#store.update(apply)
+      else await this.#store.save(apply(await this.#store.load()))
       this.#publish(next)
     })
   }
@@ -220,6 +248,6 @@ export class Tunables<S extends Shape> {
 /** The settings of an app: the schema, what is saved of it, and the page to change them. */
 export async function createTunables<const S extends Shape>(options: Options<S>): Promise<Tunables<S>> {
   const tunables = new Tunables(options)
-  await tunables.reload()
+  await tunables.start()
   return tunables
 }

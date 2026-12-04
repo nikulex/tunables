@@ -8,6 +8,12 @@ export interface Store {
   /** What is saved; undefined when nothing is yet. */
   load(): Promise<Data | undefined>
   save(data: Data): Promise<void>
+  /** For instances that change the settings at the same time: saves what change makes of what is saved, with no write
+   * by anybody else in between. change may be called more than once. Without it load and save are used. */
+  update?(change: (saved: Data | undefined) => Data): Promise<void>
+  /** For instances that share a store: calls onChange after the changes of the others, and after a lost connection is
+   * back. Resolves once it listens; the result stops it. */
+  watch?(onChange: () => void): Promise<() => Promise<void>>
 }
 
 export function memoryStore(initial?: Data): Store {
